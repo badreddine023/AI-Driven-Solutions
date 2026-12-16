@@ -1,89 +1,109 @@
 # AI-Driven Solutions
 
-Welcome to the **AI-Driven Solutions** repository. This project is dedicated to exploring and implementing cutting-edge artificial intelligence technologies to solve complex real-world problems.
+AI-Driven Solutions is a small Python experimentation repository for composing role-specific agents around two examples: tabular data analysis and rule-based vehicle scenarios. The code is local and deterministic. It does not connect to a deployed model, vehicle, sensor feed, or external service at runtime.
 
-## Overview
+## Current status
 
-This repository serves as a hub for various AI-driven projects, ranging from automated data analysis to intelligent web applications. Our goal is to leverage the power of machine learning and large language models to create efficient, scalable, and innovative solutions.
+The tabular analysis path is runnable through `main.py`. The vehicle agent modules currently exist at the repository root, while the vehicle entry points import them from `src.agents`; those package modules are not present in the current checkout. As a result, `vehicle_demo.py`, `self_driving_demo.py`, and the existing test suite do not run successfully without follow-up code changes.
 
-## Key Features
+## What is implemented
 
-- **Modular AI Agent Framework**: A flexible architecture for building and orchestrating AI agents.
-- **Automated Data Analysis**: Built-in agents for performing statistical analysis and generating insights from datasets.
-- **Specialized Industry Agents**: Pre-built agents representing specific roles like a **Mechanic**, **Passenger**, and **Electronic Engineer** for domain-specific analysis.
-- **Self-Driving Simulation**: A full-stack autonomous driving simulation featuring **Perception**, **Path Planning**, and **Vehicle Control** agents.
-- **Scalable Workflows**: Easily define and run complex sequences of AI-driven tasks.
+- **Agent base and orchestration:** `BaseAgent` stores an agent name, description, and state. `AgentOrchestrator` registers agents, runs a named sequence, records messages, and raises errors for unknown agents or failed execution.
+- **Tabular analysis:** `DataAnalyzerAgent` accepts a CSV path, dictionary, or pandas `DataFrame`. It returns row and column counts, column names, missing-value counts, and numeric descriptive statistics.
+- **Vehicle-focused rule-based agents:** The root-level `mechanic_agent.py`, `passenger_agent.py`, `electronic_engineer_agent.py`, `perception_agent.py`, `planning_agent.py`, and `control_agent.py` contain deterministic demonstrations for diagnostics, passenger comfort, telemetry checks, perception, planning, and actuator-command translation.
+- **Example workflows:** `main.py` runs the data analyzer. `vehicle_demo.py` and `self_driving_demo.py` show the intended vehicle workflows, subject to the missing-package-module issue described above.
 
-## Project Structure
+These agents use conditional Python logic. The repository does not currently implement model inference, training, persistent storage, a web service, real-time execution, or hardware control.
+
+## Repository structure
 
 ```text
-AI-Driven-Solutions/
-├── src/
-│   ├── agent_framework/    # Core framework for AI agents
-│   │   ├── base_agent.py   # Abstract base class for agents
-│   │   └── orchestrator.py # Orchestration logic for agent workflows
-│   └── agents/             # Collection of specialized AI agents
-│       ├── data_analyzer.py # Agent for statistical data analysis
-│       ├── mechanic_agent.py # Agent for vehicle diagnostics│       ├── electronic_engineer_agent.py # Agent for system telemetry
-│       ├── perception_agent.py # Agent for environmental perception
-│       ├── planning_agent.py   # Agent for path planning
-│       ├── control_agent.py    # Agent for vehicle control
-│       └── data_analyzer.py # Agent for statistical data analysis
-├── main.py                 # Entry point for demonstrating the framework
-├── vehicle_demo.py         # Multi-agent demo for vehicle scenarios
-├── self_driving_demo.py    # Full-stack self-driving simulation demo
-├── README.md               # Project documentation LICENSE                 # MIT License
-└── .gitignore              # Git ignore rules
+.
+├── main.py                         # Runnable tabular-analysis workflow
+├── vehicle_demo.py                 # Intended multi-perspective vehicle demo
+├── self_driving_demo.py            # Intended perception/planning/control demo
+├── test_agents.py                  # Unit tests for the vehicle agents
+├── requirements.txt                # Pinned Python dependencies
+├── control_agent.py                # Root-level vehicle agent implementations
+├── electronic_engineer_agent.py
+├── mechanic_agent.py
+├── passenger_agent.py
+├── perception_agent.py
+├── planning_agent.py
+└── src/
+    ├── agent_framework/
+    │   ├── base_agent.py            # BaseAgent and AgentMessage
+    │   └── orchestrator.py          # Registration, workflow execution, logging
+    └── agents/
+        └── data_analyzer.py         # DataAnalyzerAgent
 ```
 
-## Getting Started
+## Setup
 
-### Prerequisites
+Use Python 3.10 or newer and a virtual environment.
 
-- Python 3.10+
-- `pip` (Python package installer)
+```bash
+git clone https://github.com/badreddine023/AI-Driven-Solutions.git
+cd AI-Driven-Solutions
+python3 -m venv .venv
+source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-### Installation
+The dependency file pins pandas and NumPy, which are used by `DataAnalyzerAgent`. It also includes the remaining packages listed by the repository; the current examples do not require an API key or environment variable.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/badreddine023/AI-Driven-Solutions.git
-   cd AI-Driven-Solutions
-   ```
+## Run the implemented example
 
-2. Create and activate a virtual environment:
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+Run the tabular workflow from the repository root:
 
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-   *(Note: A requirements.txt file will be generated shortly.)*
-
-### Running the Demo
-
-To see the AI agent framework in action, run the `main.py` script:
 ```bash
 python main.py
 ```
 
-To see the multi-perspective vehicle diagnostic demo:
+The script builds a five-row in-memory dataset, registers `DataAnalyzerAgent`, runs the `DataAnalyzer` workflow, and prints the row count, columns, and missing-value counts.
+
+The other entry points express the intended vehicle scenarios:
+
 ```bash
 python vehicle_demo.py
-```
-
-To run the full-stack self-driving simulation:
-```bash
 python self_driving_demo.py
 ```
 
-## Contributing
+On the current checkout these commands stop at import time because the entry points reference vehicle modules under `src.agents`, but those files are not present there. The implementations are currently at the repository root.
 
-We welcome contributions! Please read our [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+## Testing and validation
+
+The repository provides a `unittest` file. Run it from the repository root with:
+
+```bash
+python -m unittest -v
+```
+
+Current validation results:
+
+- `python main.py`: passes and prints the sample analysis.
+- `python -m unittest -v`: fails during test collection with `ModuleNotFoundError` for `src.agents.mechanic_agent`.
+- `python vehicle_demo.py`: fails during import for the same missing package module.
+- `python self_driving_demo.py`: fails during import for the missing `src.agents.perception_agent` module.
+
+## Roadmap
+
+1. Align the vehicle module layout with the imports used by `vehicle_demo.py`, `self_driving_demo.py`, and `test_agents.py`, then rerun the complete test suite.
+2. Add focused tests for orchestration behavior, including duplicate registration, unknown agents, workflow ordering, message logs, and error propagation.
+3. Separate reusable agent implementations from demo scripts and define stable input/output schemas for each agent.
+4. Add reproducible sample inputs and expected outputs for the data-analysis and vehicle scenarios.
+5. Decide whether model-backed behavior is in scope. If it is, document provider configuration, credentials handling, failure behavior, and evaluation criteria before adding integrations.
+
+## Limitations
+
+- The vehicle workflows are illustrative rule-based logic, not autonomous-driving software or a safety-certified system.
+- No code consumes live camera, LiDAR, vehicle, telemetry, or passenger data.
+- No model training or model inference is wired into the current examples, despite the general repository name.
+- The current vehicle import layout prevents the vehicle demos and existing tests from running.
+- `DataAnalyzerAgent` reports basic counts, missing values, and numeric descriptive statistics. It does not validate schemas, clean data, persist results, or handle a production data pipeline.
+- There is no command-line interface, service layer, configuration system, logging backend, or deployment setup.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
